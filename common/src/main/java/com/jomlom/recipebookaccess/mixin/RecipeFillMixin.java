@@ -4,6 +4,8 @@ import com.jomlom.recipebookaccess.api.RecipeBookInventoryProvider;
 import com.jomlom.recipebookaccess.util.RecipeBookAccessUtils;
 import net.minecraft.recipebook.ServerPlaceRecipe;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractCraftingMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -14,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import java.util.List;
 import java.util.Map;
 
-@Mixin(net.minecraft.world.inventory.AbstractCraftingMenu.class)
+@Mixin({AbstractCraftingMenu.class, AbstractFurnaceMenu.class})
 public abstract class RecipeFillMixin {
 
     @Redirect(
