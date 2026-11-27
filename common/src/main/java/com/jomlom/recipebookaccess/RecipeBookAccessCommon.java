@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.AbstractCraftingMenu;
+import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
@@ -50,13 +50,13 @@ public class RecipeBookAccessCommon {
 
     public static void handleTransferRecipe(ServerPlayer player, int containerId, String recipeId, boolean useMaxItems) {
         AbstractContainerMenu handler = player.containerMenu;
-        if (handler.containerId != containerId || !(handler instanceof AbstractCraftingMenu craftingMenu)
+        if (handler.containerId != containerId || !(handler instanceof RecipeBookMenu recipeBookMenu)
                 || !(handler instanceof RecipeBookInventoryProvider)) {
             return;
         }
 
         ResourceKey<Recipe<?>> key = ResourceKey.create(Registries.RECIPE, Identifier.parse(recipeId));
         player.level().recipeAccess().byKey(key).ifPresent(recipe ->
-                craftingMenu.handlePlacement(useMaxItems, player.isCreative(), recipe, player.level(), player.getInventory()));
+                recipeBookMenu.handlePlacement(useMaxItems, player.isCreative(), recipe, player.level(), player.getInventory()));
     }
 }
