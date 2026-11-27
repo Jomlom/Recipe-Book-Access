@@ -4,6 +4,7 @@ import com.jomlom.recipebookaccess.api.RecipeBookInventoryProvider;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.StackedContents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +19,9 @@ public class RecipeBookAccessUtils {
     private static final Map<Slot, List<SlotOriginPortion>> originMap = new HashMap<>();
 
     public static List<Slot> gridSlots(AbstractContainerMenu menu) {
+        if (menu instanceof AbstractFurnaceMenu) {
+            return List.of(menu.getSlot(AbstractFurnaceMenu.INGREDIENT_SLOT));
+        }
         return menu.slots.stream().filter(slot -> slot.container instanceof CraftingContainer).toList();
     }
 
