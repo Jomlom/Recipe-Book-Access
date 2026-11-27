@@ -8,7 +8,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.StackedItemContents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AbstractCraftingMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -33,7 +35,13 @@ public class RecipeBookAccessUtils {
     }
 
     public static List<Slot> gridSlots(AbstractContainerMenu menu) {
-        return menu instanceof AbstractCraftingMenu craftingMenu ? craftingMenu.getInputGridSlots() : List.of();
+        if (menu instanceof AbstractCraftingMenu craftingMenu) {
+            return craftingMenu.getInputGridSlots();
+        }
+        if (menu instanceof AbstractFurnaceMenu) {
+            return List.of(menu.getSlot(AbstractFurnaceMenu.INGREDIENT_SLOT));
+        }
+        return List.of();
     }
 
     public static SyntheticInventory buildSyntheticInventory(Player player, RecipeBookInventoryProvider customPop, RecipeHolder<?> recipe) {
@@ -41,13 +49,18 @@ public class RecipeBookAccessUtils {
         List<StackOrigin> origins = new ArrayList<>();
 
         Predicate<ItemStack> isRelevant = relevanceFilter(recipe);
+        int ingredientCount = recipe.value().placementInfo().ingredients().size();
+        Map<Item, Integer> loaded = new HashMap<>();
 
         outer:
         for (Container inv : customPop.getInventoriesForAutofill()) {
             for (int slotIndex = 0; slotIndex < inv.getContainerSize(); slotIndex++) {
                 ItemStack stack = inv.getItem(slotIndex);
                 if (stack.isEmpty() || !isRelevant.test(stack)) continue;
+                int count = loaded.getOrDefault(stack.getItem(), 0);
+                if (count >= stack.getMaxStackSize() * ingredientCount) continue;
                 if (origins.size() >= synthetic.getContainerSize()) break outer;
+                loaded.put(stack.getItem(), count + stack.getCount());
                 synthetic.setItem(origins.size(), stack.copy());
                 origins.add(new StackOrigin(inv, slotIndex, stack.getCount()));
             }
