@@ -26,6 +26,7 @@ import java.util.function.Predicate;
 public class RecipeBookAccessUtils {
 
     private static final Map<Slot, List<OriginPortion>> originMap = new HashMap<>();
+    private static final Map<Player, Map<GridKey, List<OriginPortion>>> rememberedOrigins = new WeakHashMap<>();
     private static final Map<Object, RecipeHolder> lastPlacedRecipe = new WeakHashMap<>();
 
     public static boolean isDifferentRecipe(Object menu, RecipeHolder recipe) {
@@ -253,7 +254,7 @@ public class RecipeBookAccessUtils {
                 continue;
             }
 
-            boolean returned = tryReturnItemToOrigin(slot, stack);
+            boolean returned = tryReturnItemToOrigin(slot, stack, player);
             if (!returned) {
                 player.getInventory().placeItemBackInInventory(stack.copyAndClear(), false);
             }
@@ -261,13 +262,39 @@ public class RecipeBookAccessUtils {
         }
     }
 
-    public static void forgetOrigins(List<Slot> gridSlots) {
+    // keeps where persistent grids got their items so reopening the menu can still return them
+    public static void rememberOrigins(Player player, AbstractContainerMenu menu, List<Slot> gridSlots) {
+        Map<GridKey, List<OriginPortion>> remembered = rememberedOrigins.computeIfAbsent(player, unused -> new HashMap<>());
+        for (Slot slot : gridSlots) {
+            GridKey key = new GridKey(menu.getClass(), slot.index);
+            List<OriginPortion> portions = new ArrayList<>(remembered.getOrDefault(key, List.of()));
+            portions.addAll(originMap.getOrDefault(slot, List.of()));
+
+            ItemStack held = slot.getItem();
+            int room = held.getCount();
+            List<OriginPortion> kept = new ArrayList<>();
+            for (int i = portions.size() - 1; i >= 0 && room > 0; i--) {
+                OriginPortion portion = portions.get(i);
+                if (portion.origin.container instanceof Inventory || !ItemStack.isSameItem(portion.item, held)) continue;
+                kept.add(0, portion);
+                room -= portion.count;
+            }
+            if (kept.isEmpty()) {
+                remembered.remove(key);
+            } else {
+                remembered.put(key, kept);
+            }
+        }
         originMap.keySet().removeAll(gridSlots);
     }
 
     // returns each portion to its exact origin slot first then falls back to the origin container
-    public static boolean tryReturnItemToOrigin(Slot slot, ItemStack stack) {
+    public static boolean tryReturnItemToOrigin(Slot slot, ItemStack stack, Player player) {
         List<OriginPortion> portions = originMap.remove(slot);
+        if (portions == null) {
+            Map<GridKey, List<OriginPortion>> remembered = rememberedOrigins.get(player);
+            portions = remembered == null ? null : remembered.remove(new GridKey(player.containerMenu.getClass(), slot.index));
+        }
         if (portions == null) {
             return false;
         }
@@ -338,6 +365,8 @@ public class RecipeBookAccessUtils {
         }
         return stack.isEmpty();
     }
+
+    private record GridKey(Class<?> menu, int slot) {}
 
     private record StackOrigin(Container container, int slotIndex, int originalCount) {}
 
