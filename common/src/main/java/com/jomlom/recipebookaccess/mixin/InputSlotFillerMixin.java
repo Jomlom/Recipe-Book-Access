@@ -91,7 +91,7 @@ public abstract class InputSlotFillerMixin {
                 if (menu.shouldMoveToInventory(i)) {
                     Slot slot = menu.getSlot(i);
                     ItemStack stack = slot.getItem().copy();
-                    boolean returned = RecipeBookAccessUtils.tryReturnItemToOrigin(slot, stack);
+                    boolean returned = RecipeBookAccessUtils.tryReturnItemToOrigin(slot, stack, inventory.player);
                     if (!returned) {
                         inventory.placeItemBackInInventory(stack, false);
                     }

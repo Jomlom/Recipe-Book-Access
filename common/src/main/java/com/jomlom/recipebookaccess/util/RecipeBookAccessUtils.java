@@ -2,6 +2,8 @@ package com.jomlom.recipebookaccess.util;
 
 import com.jomlom.recipebookaccess.api.RecipeBookInventoryProvider;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.StackedContents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
@@ -11,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -18,6 +21,7 @@ import java.util.WeakHashMap;
 public class RecipeBookAccessUtils {
 
     private static final Map<Slot, List<SlotOriginPortion>> originMap = new WeakHashMap<>();
+    private static final Map<Player, Map<GridKey, List<SlotOriginPortion>>> rememberedOrigins = new WeakHashMap<>();
 
     public static List<Slot> gridSlots(AbstractContainerMenu menu) {
         if (menu instanceof AbstractFurnaceMenu) {
@@ -96,8 +100,12 @@ public class RecipeBookAccessUtils {
     }
 
     // returns each portion to its exact origin slot first then falls back to the origin container
-    public static boolean tryReturnItemToOrigin(Slot slot, ItemStack stack) {
+    public static boolean tryReturnItemToOrigin(Slot slot, ItemStack stack, Player player) {
         List<SlotOriginPortion> portions = originMap.remove(slot);
+        if (portions == null) {
+            Map<GridKey, List<SlotOriginPortion>> remembered = rememberedOrigins.get(player);
+            portions = remembered == null ? null : remembered.remove(new GridKey(player.containerMenu.getClass(), slot.index));
+        }
         if (portions == null) {
             return false;
         }
@@ -120,6 +128,32 @@ public class RecipeBookAccessUtils {
         return stack.isEmpty();
     }
 
+    // keeps where persistent grids got their items so reopening the menu can still return them
+    public static void rememberOrigins(Player player, AbstractContainerMenu menu, List<Slot> gridSlots) {
+        Map<GridKey, List<SlotOriginPortion>> remembered = rememberedOrigins.computeIfAbsent(player, unused -> new HashMap<>());
+        for (Slot slot : gridSlots) {
+            GridKey key = new GridKey(menu.getClass(), slot.index);
+            List<SlotOriginPortion> portions = new ArrayList<>(remembered.getOrDefault(key, List.of()));
+            portions.addAll(originMap.getOrDefault(slot, List.of()));
+
+            ItemStack held = slot.getItem();
+            int room = held.getCount();
+            List<SlotOriginPortion> kept = new ArrayList<>();
+            for (int i = portions.size() - 1; i >= 0 && room > 0; i--) {
+                SlotOriginPortion portion = portions.get(i);
+                if (portion.container() instanceof Inventory || !ItemStack.isSameItem(portion.item(), held)) continue;
+                kept.add(0, portion);
+                room -= portion.count();
+            }
+            if (kept.isEmpty()) {
+                remembered.remove(key);
+            } else {
+                remembered.put(key, kept);
+            }
+        }
+        originMap.keySet().removeAll(gridSlots);
+    }
+
     private static void returnToExactSlot(SlotOriginPortion origin, ItemStack stack) {
         ItemStack exact = origin.container().getItem(origin.slotIndex());
         if (!exact.isEmpty() && !ItemStack.isSameItemSameTags(exact, stack)) {
@@ -140,6 +174,8 @@ public class RecipeBookAccessUtils {
         }
         stack.shrink(toTransfer);
     }
+
+    private record GridKey(Class<?> menu, int slot) {}
 
     private record SlotOriginPortion(Container container, int slotIndex, int count, ItemStack item) {}
 
