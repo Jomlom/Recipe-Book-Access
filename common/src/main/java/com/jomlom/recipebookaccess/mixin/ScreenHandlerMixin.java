@@ -26,5 +26,8 @@ public abstract class ScreenHandlerMixin {
                 RecipeBookAccessUtils.returnGridSlotsToOrigins(screenHandler.getInputGridSlots(), player);
             }
         }
+        if (handler instanceof RecipeBookInventoryProvider customPop && customPop.persistentInventory()) {
+            RecipeBookAccessUtils.forgetOrigins(RecipeBookAccessUtils.gridSlots(handler));
+        }
     }
 }

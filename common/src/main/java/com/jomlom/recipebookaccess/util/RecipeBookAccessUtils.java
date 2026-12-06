@@ -260,6 +260,10 @@ public class RecipeBookAccessUtils {
         }
     }
 
+    public static void forgetOrigins(List<Slot> gridSlots) {
+        originMap.keySet().removeAll(gridSlots);
+    }
+
     // returns each portion to its exact origin slot first then falls back to the origin container
     public static boolean tryReturnItemToOrigin(Slot slot, ItemStack stack) {
         List<OriginPortion> portions = originMap.remove(slot);
