@@ -33,7 +33,7 @@ public abstract class ScreenHandlerMixin {
                     ItemStack stack = slot.getItem().copy();
                     boolean returned = RecipeBookAccessUtils.tryReturnItemToOrigin(slot, stack);
                     if (!returned) {
-                        player.getInventory().placeItemBackInInventory(stack, false);
+                        player.getInventory().placeItemBackInInventory(stack.copyAndClear(), false);
                     }
                     slot.set(stack);
                 }
