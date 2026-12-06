@@ -249,7 +249,7 @@ public class RecipeBookAccessUtils {
 
             boolean returned = tryReturnItemToOrigin(slot, stack);
             if (!returned) {
-                player.getInventory().placeItemBackInInventory(stack, false);
+                player.getInventory().placeItemBackInInventory(stack.copyAndClear(), false);
             }
             slot.set(stack);
         }
