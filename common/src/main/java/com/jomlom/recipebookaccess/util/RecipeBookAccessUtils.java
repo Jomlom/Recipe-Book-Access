@@ -9,6 +9,7 @@ import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -116,6 +117,7 @@ public class RecipeBookAccessUtils {
         for (SlotOriginPortion portion : portions) {
             if (stack.isEmpty()) break;
             if (!ItemStack.isSameItem(portion.item(), stack)) continue;
+            if (portion.container() instanceof BlockEntity block && block.isRemoved()) continue;
 
             ItemStack piece = stack.split(Math.min(portion.count(), stack.getCount()));
             returnToExactSlot(portion, piece);
