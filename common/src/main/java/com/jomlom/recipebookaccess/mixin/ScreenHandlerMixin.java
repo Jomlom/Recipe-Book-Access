@@ -31,7 +31,7 @@ public abstract class ScreenHandlerMixin {
                 )
                 ) {
                     ItemStack stack = slot.getItem().copy();
-                    boolean returned = RecipeBookAccessUtils.tryReturnItemToOrigin(slot, stack);
+                    boolean returned = RecipeBookAccessUtils.tryReturnItemToOrigin(slot, stack, player);
                     if (!returned) {
                         player.getInventory().placeItemBackInInventory(stack.copyAndClear(), false);
                     }
@@ -40,7 +40,7 @@ public abstract class ScreenHandlerMixin {
             }
         }
         if (handler instanceof RecipeBookInventoryProvider customPop && customPop.persistentInventory()) {
-            RecipeBookAccessUtils.forgetOrigins(RecipeBookAccessUtils.gridSlots(handler));
+            RecipeBookAccessUtils.rememberOrigins(player, handler, RecipeBookAccessUtils.gridSlots(handler));
         }
     }
 }
