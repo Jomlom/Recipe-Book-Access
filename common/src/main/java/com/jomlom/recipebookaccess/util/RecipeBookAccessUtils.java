@@ -323,15 +323,7 @@ public class RecipeBookAccessUtils {
         int availableSpace = maxStackSize - exact.getCount();
         if (availableSpace <= 0) return;
 
-        int toTransfer = Math.min(availableSpace, stack.getCount());
-        if (exact.isEmpty()) {
-            origin.container.setItem(origin.slotIndex, stack.copyWithCount(toTransfer));
-            if (origin.container.getItem(origin.slotIndex).isEmpty()) return;
-        } else {
-            exact.grow(toTransfer);
-            origin.container.setItem(origin.slotIndex, exact);
-        }
-        stack.shrink(toTransfer);
+        stack.shrink(store(origin.container, origin.slotIndex, stack, Math.min(availableSpace, stack.getCount())));
     }
 
     private static boolean insertStackIntoInventory(Container inv, ItemStack stack) {
@@ -341,10 +333,7 @@ public class RecipeBookAccessUtils {
                 int maxStackSize = Math.min(invStack.getMaxStackSize(), stack.getMaxStackSize());
                 int availableSpace = maxStackSize - invStack.getCount();
                 if (availableSpace > 0) {
-                    int toTransfer = Math.min(availableSpace, stack.getCount());
-                    invStack.grow(toTransfer);
-                    inv.setItem(i, invStack);
-                    stack.shrink(toTransfer);
+                    stack.shrink(store(inv, i, stack, Math.min(availableSpace, stack.getCount())));
                     if (stack.isEmpty()) {
                         return true;
                     }
@@ -352,14 +341,22 @@ public class RecipeBookAccessUtils {
             }
         }
         for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack invStack = inv.getItem(i);
-            if (invStack.isEmpty() && inv.canPlaceItem(i, stack)) {
-                inv.setItem(i, stack.copy());
-                stack.setCount(0);
-                return true;
+            if (inv.getItem(i).isEmpty() && inv.canPlaceItem(i, stack)) {
+                stack.shrink(store(inv, i, stack, stack.getCount()));
+                if (stack.isEmpty()) {
+                    return true;
+                }
             }
         }
         return stack.isEmpty();
+    }
+
+    private static int store(Container container, int slot, ItemStack stack, int amount) {
+        int before = container.getItem(slot).getCount();
+        container.setItem(slot, stack.copyWithCount(before + amount));
+        ItemStack after = container.getItem(slot);
+        if (after.isEmpty() || !ItemStack.isSameItemSameComponents(after, stack)) return 0;
+        return Math.max(0, Math.min(amount, after.getCount() - before));
     }
 
     private record GridKey(Class<?> menu, int slot) {}
