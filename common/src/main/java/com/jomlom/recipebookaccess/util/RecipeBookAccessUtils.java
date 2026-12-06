@@ -10,13 +10,13 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 public class RecipeBookAccessUtils {
 
-    private static final Map<Slot, List<SlotOriginPortion>> originMap = new HashMap<>();
+    private static final Map<Slot, List<SlotOriginPortion>> originMap = new WeakHashMap<>();
 
     public static List<Slot> gridSlots(AbstractContainerMenu menu) {
         if (menu instanceof AbstractFurnaceMenu) {
