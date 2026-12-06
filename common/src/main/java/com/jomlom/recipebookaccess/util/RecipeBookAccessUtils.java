@@ -14,6 +14,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -269,6 +270,7 @@ public class RecipeBookAccessUtils {
         for (OriginPortion portion : portions) {
             if (stack.isEmpty()) break;
             if (!ItemStack.isSameItem(portion.item, stack)) continue;
+            if (portion.origin.container instanceof BlockEntity block && block.isRemoved()) continue;
 
             ItemStack piece = stack.split(Math.min(portion.count, stack.getCount()));
             returnToExactSlot(portion.origin, piece);
