@@ -39,5 +39,8 @@ public abstract class ScreenHandlerMixin {
                 }
             }
         }
+        if (handler instanceof RecipeBookInventoryProvider customPop && customPop.persistentInventory()) {
+            RecipeBookAccessUtils.forgetOrigins(RecipeBookAccessUtils.gridSlots(handler));
+        }
     }
 }

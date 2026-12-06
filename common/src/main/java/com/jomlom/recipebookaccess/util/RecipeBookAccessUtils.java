@@ -102,6 +102,10 @@ public class RecipeBookAccessUtils {
         return !stack.isDamaged() && !stack.isEnchanted() && !stack.has(DataComponents.CUSTOM_NAME);
     }
 
+    public static void forgetOrigins(List<Slot> gridSlots) {
+        originMap.keySet().removeAll(gridSlots);
+    }
+
     // returns each portion to its exact origin slot first then falls back to the origin container
     public static boolean tryReturnItemToOrigin(Slot slot, ItemStack stack) {
         List<SlotOriginPortion> portions = originMap.remove(slot);
